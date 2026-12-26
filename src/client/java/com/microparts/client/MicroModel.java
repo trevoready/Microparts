@@ -138,13 +138,24 @@ public final class MicroModel implements UnbakedModel, BakedModel {
                     b -> renderer().materialFinder().blendMode(b).find());
         }
         for (Direction d : DIRS) {
+            float yb = y0; // bottom of the side faces
+            if (faces == null && onEdge(p, d)) {
+                // Water against the same water: no face (or only the part above the neighbour's surface).
+                if (d.getAxis().isVertical()) {
+                    if (MicroFluids.coverVertical(view, pos, d, p, fluid.getType())) continue;
+                } else {
+                    int cover = MicroFluids.coverOnSide(view, pos, d, p, fluid.getType());
+                    if (cover >= p.y1()) continue;
+                    yb = Math.max(y0, cover / 16f);
+                }
+            }
             switch (d) {
                 case DOWN -> e.square(d, x0, z0, x1, z1, y0);
                 case UP -> e.square(d, x0, 1 - z1, x1, 1 - z0, 1 - y1);
-                case NORTH -> e.square(d, 1 - x1, y0, 1 - x0, y1, z0);
-                case SOUTH -> e.square(d, x0, y0, x1, y1, 1 - z1);
-                case WEST -> e.square(d, z0, y0, z1, y1, x0);
-                case EAST -> e.square(d, 1 - z1, y0, 1 - z0, y1, 1 - x1);
+                case NORTH -> e.square(d, 1 - x1, yb, 1 - x0, y1, z0);
+                case SOUTH -> e.square(d, x0, yb, x1, y1, 1 - z1);
+                case WEST -> e.square(d, z0, yb, z1, y1, x0);
+                case EAST -> e.square(d, 1 - z1, yb, 1 - z0, y1, 1 - x1);
             }
             int color;
             TextureAtlasSprite sprite;
@@ -161,6 +172,18 @@ public final class MicroModel implements UnbakedModel, BakedModel {
             e.material(material);
             e.emit();
         }
+    }
+
+    /** The face on that side lies on the edge of the block space. */
+    private static boolean onEdge(MicroPart p, Direction d) {
+        return switch (d) {
+            case DOWN -> p.y0() == 0;
+            case UP -> p.y1() == 16;
+            case NORTH -> p.z0() == 0;
+            case SOUTH -> p.z1() == 16;
+            case WEST -> p.x0() == 0;
+            case EAST -> p.x1() == 16;
+        };
     }
 
     private static Renderer renderer() {

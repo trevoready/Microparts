@@ -11,6 +11,9 @@
     "main": ["com.microparts.Microparts"],
     "client": ["com.microparts.client.MicropartsClient"]
   },
+  "mixins": [
+    { "config": "microparts.client.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "~1.21.1",

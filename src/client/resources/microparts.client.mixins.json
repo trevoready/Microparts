@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.microparts.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "LiquidBlockRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
