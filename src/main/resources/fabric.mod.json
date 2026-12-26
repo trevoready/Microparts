@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "microparts",
+  "version": "${version}",
+  "name": "Microparts",
+  "description": "Library: blocks made of parts smaller than a block (strips, posts, slabs, thin water lines), any material, several per block space.",
+  "authors": ["trevor"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.microparts.Microparts"],
+    "client": ["com.microparts.client.MicropartsClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "custom": {
+    "modmenu": { "badges": ["library"] }
+  }
+}
