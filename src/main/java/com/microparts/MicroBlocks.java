@@ -52,7 +52,7 @@ public final class MicroBlocks {
      * @return false if there was nothing to do or the spot isn't loaded
      */
     public static boolean set(Level level, BlockPos pos, List<MicroPart> parts, int flags, int lifetime) {
-        if (level.isClientSide || !level.isLoaded(pos)) return false;
+        if (level.isClientSide() || !level.isLoaded(pos)) return false;
         if (parts.isEmpty()) return remove(level, pos, flags);
         boolean solid = false;
         for (MicroPart p : parts) solid |= p.solid();

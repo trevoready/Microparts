@@ -3,8 +3,11 @@ package com.microparts;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -16,19 +19,23 @@ public final class Microparts implements ModInitializer {
 
     /** Microblocks with at least one solid part. */
     public static final MicroBlock MICRO = Registry.register(BuiltInRegistries.BLOCK, id("micro"),
-            new MicroBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(1f).sound(SoundType.STONE)
-                    .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK)));
+            new MicroBlock(BlockBehaviour.Properties.of().setId(blockKey("micro")).mapColor(MapColor.NONE).strength(1f).sound(BlockSoundSets.STONE)
+                    .noOcclusion().dynamicShape().pushReaction(PushReaction.IMMOVEABLE)));
 
     /** Microblocks with no solid parts: nothing collides with them and placing a block or pouring water replaces them. */
     public static final MicroBlock MICRO_SOFT = Registry.register(BuiltInRegistries.BLOCK, id("micro_soft"),
-            new MicroBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE).instabreak().noCollission().noOcclusion()
-                    .replaceable().dynamicShape().pushReaction(PushReaction.DESTROY).sound(SoundType.EMPTY)));
+            new MicroBlock(BlockBehaviour.Properties.of().setId(blockKey("micro_soft")).mapColor(MapColor.NONE).instabreak().noCollision().noOcclusion()
+                    .replaceable().dynamicShape().pushReaction(PushReaction.POPPED)));
 
     public static final BlockEntityType<MicroBlockEntity> MICRO_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("micro"),
-            BlockEntityType.Builder.of(MicroBlockEntity::new, MICRO, MICRO_SOFT).build(null));
+            new BlockEntityType<>(MicroBlockEntity::new, java.util.Set.of(MICRO, MICRO_SOFT)));
 
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    private static ResourceKey<Block> blockKey(String path) {
+        return ResourceKey.create(Registries.BLOCK, id(path));
     }
 
     @Override

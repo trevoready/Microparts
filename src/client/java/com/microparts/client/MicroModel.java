@@ -1,42 +1,32 @@
 package com.microparts.client;
 
 import com.microparts.MicroPart;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
-import net.fabricmc.fabric.api.renderer.v1.Renderer;
-import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
-import net.fabricmc.fabric.api.renderer.v1.material.BlendMode;
-import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
-import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
-import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.Material;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.ModelState;
-import net.minecraft.client.resources.model.UnbakedModel;
+import net.minecraft.client.resources.model.ResolvableModel;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
-import java.util.Collection;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
-import java.util.function.Supplier;
+import java.util.function.Predicate;
 
 /**
  * Draws a microblock: every part as a box, each face with the texture and tint its material
@@ -45,16 +35,14 @@ import java.util.function.Supplier;
  * Fluid parts use the fluid's still texture on top and bottom and its flowing texture on the
  * sides, in the fluid's colour, see-through.
  */
-public final class MicroModel implements UnbakedModel, BakedModel {
+public final class MicroModel implements BlockStateModel.UnbakedRoot, BlockStateModel {
     private static final Direction[] DIRS = Direction.values();
-    /** Per material: the sprite and tint index of each face (cleared on resource reload). */
+    /** Per material: the sprite, layer and tint index of each face (cleared on resource reload). */
     private static final Map<BlockState, Face[]> FACES = new ConcurrentHashMap<>();
-    private static final Map<BlendMode, RenderMaterial> MATERIALS = new ConcurrentHashMap<>();
-    private static final Map<BlendMode, RenderMaterial> FLUID_MATERIALS = new ConcurrentHashMap<>();
 
-    private record Face(TextureAtlasSprite sprite, int tint) {}
+    private record Face(Material.Baked material, ChunkSectionLayer layer, int tint) {}
 
-    private TextureAtlasSprite particle;
+    private Material.Baked particle;
 
     static void clearCaches() {
         FACES.clear();
@@ -63,53 +51,38 @@ public final class MicroModel implements UnbakedModel, BakedModel {
     // ------------------------------------------------------------------ unbaked
 
     @Override
-    public Collection<ResourceLocation> getDependencies() { return List.of(); }
+    public void resolveDependencies(ResolvableModel.Resolver resolver) {}
 
     @Override
-    public void resolveParents(Function<ResourceLocation, UnbakedModel> resolver) {}
+    public BlockStateModel bake(BlockState state, ModelBaker baker) {
+        if (particle == null) {
+            particle = baker.materials().get(new Material(Identifier.withDefaultNamespace("block/stone")), () -> "microparts:micro");
+        }
+        return this;
+    }
 
     @Override
-    public BakedModel bake(ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state) {
-        particle = sprites.apply(new Material(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.withDefaultNamespace("block/stone")));
+    public Object visualEqualityGroup(BlockState state) {
         return this;
     }
 
     // ------------------------------------------------------------------ baked (vanilla side: nothing)
 
     @Override
-    public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random) { return List.of(); }
+    public void collectParts(RandomSource random, List<BlockStateModelPart> output) {}
 
     @Override
-    public boolean useAmbientOcclusion() { return true; }
+    public Material.Baked particleMaterial() { return particle; }
 
     @Override
-    public boolean isGui3d() { return false; }
-
-    @Override
-    public boolean usesBlockLight() { return true; }
-
-    @Override
-    public boolean isCustomRenderer() { return false; }
-
-    @Override
-    public TextureAtlasSprite getParticleIcon() { return particle; }
-
-    @Override
-    public ItemTransforms getTransforms() { return ItemTransforms.NO_TRANSFORMS; }
-
-    @Override
-    public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
-
-    @Override
-    public boolean isVanillaAdapter() { return false; }
+    public int materialFlags() { return BakedQuad.FLAG_TRANSLUCENT | BakedQuad.FLAG_ANIMATED; }
 
     // ------------------------------------------------------------------ drawing
 
     @Override
     @SuppressWarnings("unchecked")
-    public void emitBlockQuads(BlockAndTintGetter view, BlockState state, BlockPos pos, Supplier<RandomSource> random, RenderContext ctx) {
+    public void emitQuads(QuadEmitter e, BlockAndTintGetter view, BlockPos pos, BlockState state, RandomSource random, Predicate<Direction> cullTest) {
         if (!(view.getBlockEntityRenderData(pos) instanceof List<?> parts) || parts.isEmpty()) return;
-        QuadEmitter e = ctx.getEmitter();
         for (Object o : parts) {
             if (o instanceof MicroPart p) emitPart(view, pos, p, e, (List<MicroPart>) parts);
         }
@@ -120,23 +93,18 @@ public final class MicroModel implements UnbakedModel, BakedModel {
         float x1 = p.x1() / 16f, y1 = p.y1() / 16f, z1 = p.z1() / 16f;
         BlockState m = p.material();
         FluidState fluid = m.getFluidState();
-        TextureAtlasSprite still = null, flowing = null;
+        Material.Baked still = null, flowing = null;
         int fluidColor = -1;
-        RenderMaterial material;
+        ChunkSectionLayer fluidLayer = null;
         Face[] faces = null;
         if (!fluid.isEmpty()) {
-            FluidRenderHandler h = FluidRenderHandlerRegistry.INSTANCE.get(fluid.getType());
-            if (h == null) return;
-            TextureAtlasSprite[] s = h.getFluidSprites(view, pos, fluid);
-            still = s[0];
-            flowing = s.length > 1 && s[1] != null ? s[1] : s[0];
-            fluidColor = 0xFF000000 | h.getFluidColor(view, pos, fluid);
-            material = FLUID_MATERIALS.computeIfAbsent(BlendMode.fromRenderLayer(ItemBlockRenderTypes.getRenderLayer(fluid)),
-                    b -> renderer().materialFinder().blendMode(b).ambientOcclusion(TriState.FALSE).find());
+            FluidModel fm = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid);
+            still = fm.stillMaterial();
+            flowing = fm.flowingMaterial();
+            fluidLayer = fm.layer();
+            fluidColor = fm.tintSource() != null ? 0xFF000000 | fm.tintSource().colorInWorld(m, view, pos) : -1;
         } else {
             faces = faces(m);
-            material = MATERIALS.computeIfAbsent(BlendMode.fromRenderLayer(ItemBlockRenderTypes.getChunkRenderType(m)),
-                    b -> renderer().materialFinder().blendMode(b).find());
         }
         for (Direction d : DIRS) {
             float yb = y0; // bottom of the side faces
@@ -160,37 +128,47 @@ public final class MicroModel implements UnbakedModel, BakedModel {
                 case EAST -> e.square(d, 1 - z1, yb, 1 - z0, y1, 1 - x1);
             }
             int color;
-            TextureAtlasSprite sprite;
+            Material.Baked material;
             if (faces == null) {
-                sprite = d.getAxis().isVertical() ? still : flowing;
+                material = d.getAxis().isVertical() ? still : flowing;
                 color = fluidColor;
+                e.chunkLayer(fluidLayer);
+                e.ambientOcclusion(TriState.FALSE);
             } else {
                 Face f = faces[d.ordinal()];
-                sprite = f.sprite();
-                color = f.tint() >= 0 ? 0xFF000000 | Minecraft.getInstance().getBlockColors().getColor(m, view, pos, f.tint()) : -1;
+                material = f.material();
+                color = f.tint() >= 0 ? tint(m, view, pos, f.tint()) : -1;
+                e.chunkLayer(f.layer());
             }
-            e.spriteBake(sprite, MutableQuadView.BAKE_LOCK_UV);
+            e.materialBake(material, MutableQuadView.BAKE_LOCK_UV);
             e.color(color, color, color, color);
-            e.material(material);
             e.emit();
         }
     }
 
-    private static Renderer renderer() {
-        return RendererAccess.INSTANCE.getRenderer();
+    private static int tint(BlockState m, BlockAndTintGetter view, BlockPos pos, int index) {
+        BlockTintSource src = Minecraft.getInstance().getBlockColors().getTintSource(m, index);
+        return src == null ? -1 : 0xFF000000 | src.colorInWorld(m, view, pos);
     }
 
     /** What a material shows on each side: the first quad its own model draws there. */
     private static Face[] faces(BlockState m) {
         Face[] cached = FACES.get(m);
         if (cached != null) return cached;
-        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(m);
+        BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(m);
+        List<BlockStateModelPart> parts = new ArrayList<>();
+        model.collectParts(RandomSource.create(42L), parts);
         Face[] faces = new Face[6];
         for (Direction d : DIRS) {
-            BakedQuad q = first(model.getQuads(m, d, RandomSource.create(42L)), null);
-            if (q == null) q = first(model.getQuads(m, null, RandomSource.create(42L)), d);
-            faces[d.ordinal()] = q != null ? new Face(q.getSprite(), q.isTinted() ? q.getTintIndex() : -1)
-                    : new Face(model.getParticleIcon(), -1);
+            BakedQuad q = null;
+            for (BlockStateModelPart part : parts) {
+                q = first(part.getQuads(d), null);
+                if (q == null) q = first(part.getQuads(null), d);
+                if (q != null) break;
+            }
+            faces[d.ordinal()] = q != null
+                    ? new Face(new Material.Baked(q.materialInfo().sprite(), false), q.materialInfo().layer(), q.materialInfo().tintIndex())
+                    : new Face(model.particleMaterial(), ChunkSectionLayer.SOLID, -1);
         }
         FACES.put(m, faces);
         return faces;
@@ -198,7 +176,7 @@ public final class MicroModel implements UnbakedModel, BakedModel {
 
     private static BakedQuad first(List<BakedQuad> quads, Direction facing) {
         for (BakedQuad q : quads) {
-            if (facing == null || q.getDirection() == facing) return q;
+            if (facing == null || q.direction() == facing) return q;
         }
         return null;
     }

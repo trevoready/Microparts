@@ -3,7 +3,7 @@ package com.microparts.client;
 import com.microparts.MicroPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 
@@ -25,7 +25,7 @@ public final class MicroFluids {
     }
 
     private static boolean same(MicroPart p, Fluid fluid) {
-        return p.isFluid() && p.material().getFluidState().getType().isSame(fluid);
+        return p.isFluid() && p.material().getFluidState().is(fluid);
     }
 
     /** Parts of this fluid at pos covering the whole bottom of the block space together. */
@@ -75,7 +75,7 @@ public final class MicroFluids {
         if (onEdge(p, side)) {
             BlockPos n = pos.relative(side);
             FluidState fs = view.getFluidState(n);
-            if (!fs.isEmpty() && fs.getType().isSame(fluid)) return Math.round(fs.getHeight(view, n) * 16f);
+            if (!fs.isEmpty() && fs.is(fluid)) return Math.round(fs.getHeight(view, n) * 16f);
             for (MicroPart q : parts(view, n)) {
                 boolean t = switch (side) {
                     case NORTH -> q.z1() == 16;
@@ -120,7 +120,7 @@ public final class MicroFluids {
         if (onEdge(p, side)) {
             BlockPos n = pos.relative(side);
             FluidState fs = view.getFluidState(n);
-            if (!fs.isEmpty() && fs.getType().isSame(fluid)) return true;
+            if (!fs.isEmpty() && fs.is(fluid)) return true;
             for (MicroPart q : parts(view, n)) {
                 if (same(q, fluid) && (side == Direction.UP ? q.y0() == 0 : q.y1() == 16)) touching.add(q);
             }

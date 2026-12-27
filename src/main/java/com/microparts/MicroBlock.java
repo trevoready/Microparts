@@ -1,6 +1,5 @@
 package com.microparts;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -21,15 +20,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * places parts decides what breaking them gives back.
  */
 public class MicroBlock extends BaseEntityBlock {
-    public static final MapCodec<MicroBlock> CODEC = simpleCodec(MicroBlock::new);
-
     public MicroBlock(Properties properties) {
         super(properties);
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -64,7 +56,7 @@ public class MicroBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    protected boolean propagatesSkylightDown(BlockState state) {
         return true;
     }
 

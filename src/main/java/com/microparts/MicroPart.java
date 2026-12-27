@@ -74,10 +74,10 @@ public record MicroPart(int x0, int y0, int z0, int x1, int y1, int z1, BlockSta
 
     /** Null if the saved part is broken. */
     static MicroPart load(CompoundTag t, HolderGetter<Block> blocks) {
-        byte[] b = t.getByteArray("box");
-        if (b.length != 6) return null;
+        byte[] b = t.getByteArray("box").orElse(null);
+        if (b == null || b.length != 6) return null;
         try {
-            return new MicroPart(b[0], b[1], b[2], b[3], b[4], b[5], NbtUtils.readBlockState(blocks, t.getCompound("material")), t.getInt("flags"));
+            return new MicroPart(b[0], b[1], b[2], b[3], b[4], b[5], NbtUtils.readBlockState(blocks, t.getCompoundOrEmpty("material")), t.getIntOr("flags", 0));
         } catch (IllegalArgumentException e) {
             return null;
         }
