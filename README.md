@@ -55,3 +55,7 @@ MicroBlocks.is(state);                 // is this a microblock?
 ## Not in yet
 
 Player items or tools for placing parts, per-part breaking, item models, and merging of hidden faces between touching parts.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
