@@ -18,8 +18,8 @@ A Fabric library for blocks made of parts smaller than a block: strips, posts, s
 repositories { mavenLocal() }
 dependencies {
     // 26.x (unobfuscated): implementation; on 1.21.1 use modImplementation and 0.3.0
-    implementation "com.microparts:microparts:0.4.0"
-    include "com.microparts:microparts:0.4.0"   // bundle it inside your jar
+    implementation "com.microparts:microparts:0.4.1"
+    include "com.microparts:microparts:0.4.1"   // bundle it inside your jar
 }
 ```
 
