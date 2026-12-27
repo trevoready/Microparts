@@ -106,15 +106,16 @@ public final class MicroModel implements UnbakedModel, BakedModel {
     // ------------------------------------------------------------------ drawing
 
     @Override
+    @SuppressWarnings("unchecked")
     public void emitBlockQuads(BlockAndTintGetter view, BlockState state, BlockPos pos, Supplier<RandomSource> random, RenderContext ctx) {
         if (!(view.getBlockEntityRenderData(pos) instanceof List<?> parts) || parts.isEmpty()) return;
         QuadEmitter e = ctx.getEmitter();
         for (Object o : parts) {
-            if (o instanceof MicroPart p) emitPart(view, pos, p, e);
+            if (o instanceof MicroPart p) emitPart(view, pos, p, e, (List<MicroPart>) parts);
         }
     }
 
-    private static void emitPart(BlockAndTintGetter view, BlockPos pos, MicroPart p, QuadEmitter e) {
+    private static void emitPart(BlockAndTintGetter view, BlockPos pos, MicroPart p, QuadEmitter e, List<MicroPart> own) {
         float x0 = p.x0() / 16f, y0 = p.y0() / 16f, z0 = p.z0() / 16f;
         float x1 = p.x1() / 16f, y1 = p.y1() / 16f, z1 = p.z1() / 16f;
         BlockState m = p.material();
@@ -139,12 +140,13 @@ public final class MicroModel implements UnbakedModel, BakedModel {
         }
         for (Direction d : DIRS) {
             float yb = y0; // bottom of the side faces
-            if (faces == null && onEdge(p, d)) {
-                // Water against the same water: no face (or only the part above the neighbour's surface).
+            if (faces == null) {
+                // Water against the same water (next door or in this block): no face, or only the
+                // part above the surface of the water standing against it.
                 if (d.getAxis().isVertical()) {
-                    if (MicroFluids.coverVertical(view, pos, d, p, fluid.getType())) continue;
+                    if (MicroFluids.verticalCover(view, pos, own, p, d, fluid.getType())) continue;
                 } else {
-                    int cover = MicroFluids.coverOnSide(view, pos, d, p, fluid.getType());
+                    int cover = MicroFluids.sideCover(view, pos, own, p, d, fluid.getType());
                     if (cover >= p.y1()) continue;
                     yb = Math.max(y0, cover / 16f);
                 }
@@ -172,18 +174,6 @@ public final class MicroModel implements UnbakedModel, BakedModel {
             e.material(material);
             e.emit();
         }
-    }
-
-    /** The face on that side lies on the edge of the block space. */
-    private static boolean onEdge(MicroPart p, Direction d) {
-        return switch (d) {
-            case DOWN -> p.y0() == 0;
-            case UP -> p.y1() == 16;
-            case NORTH -> p.z0() == 0;
-            case SOUTH -> p.z1() == 16;
-            case WEST -> p.x0() == 0;
-            case EAST -> p.x1() == 16;
-        };
     }
 
     private static Renderer renderer() {
