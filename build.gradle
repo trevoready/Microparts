@@ -52,3 +52,7 @@ publishing {
 		}
 	}
 }
+
+jar {
+	from("LICENSE") { rename { "LICENSE_microparts" } }
+}
