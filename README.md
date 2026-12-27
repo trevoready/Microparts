@@ -1,17 +1,25 @@
 # Microparts
 
-A Fabric library (Minecraft 1.21.1, Mojang mappings) for blocks made of parts smaller than a block: strips, posts, slabs, corners, thin lines of water. Any material, any number of parts in one block space.
+A Fabric library for blocks made of parts smaller than a block: strips, posts, slabs, corners, thin lines of water. Any material, any number of parts in one block space.
+
+## Versions
+
+| Minecraft | Branch | Microparts |
+|---|---|---|
+| 26.4.1 | `master` | 0.4.x |
+| 1.21.1 | `mc/1.21.1` | 0.3.x |
 
 ## Use it from another mod
 
-1. Publish it locally: `./gradlew publishToMavenLocal` (JDK 25 for Loom 1.20).
+1. Publish it locally: `./gradlew publishToMavenLocal` (Gradle needs JDK 25 for Loom 1.20).
 2. In the other mod's `build.gradle`:
 
 ```groovy
 repositories { mavenLocal() }
 dependencies {
-    modImplementation "com.microparts:microparts:0.1.0"
-    include "com.microparts:microparts:0.1.0"   // bundle it inside your jar
+    // 26.x (unobfuscated): implementation; on 1.21.1 use modImplementation and 0.3.0
+    implementation "com.microparts:microparts:0.4.0"
+    include "com.microparts:microparts:0.4.0"   // bundle it inside your jar
 }
 ```
 
@@ -42,7 +50,7 @@ MicroBlocks.is(state);                 // is this a microblock?
 
 ## How it works
 
-`MicroBlockEntity` holds the parts, saves them with the chunk and syncs them to clients. `MicroModel` is a Fabric Renderer API model that reads them as block entity render data and emits one quad per part face. The blend mode comes from the material (translucent for water and glass), and faces on the block's edge are culled against full neighbours.
+`MicroBlockEntity` holds the parts, saves them with the chunk and syncs them to clients. `MicroModel` is a Fabric Renderer API block state model that reads them as block entity render data and emits one quad per part face. The blend mode comes from the material (translucent for water and glass), and faces on the block's edge are culled against full neighbours.
 
 ## Not in yet
 
