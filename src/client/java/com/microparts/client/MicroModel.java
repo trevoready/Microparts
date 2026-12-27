@@ -84,7 +84,7 @@ public final class MicroModel implements BlockStateModel.UnbakedRoot, BlockState
     public void emitQuads(QuadEmitter e, BlockAndTintGetter view, BlockPos pos, BlockState state, RandomSource random, Predicate<Direction> cullTest) {
         if (!(view.getBlockEntityRenderData(pos) instanceof List<?> parts) || parts.isEmpty()) return;
         for (Object o : parts) {
-            if (o instanceof MicroPart p) emitPart(view, pos, p, e, (List<MicroPart>) parts);
+            if (o instanceof MicroPart p && !p.material().isAir()) emitPart(view, pos, p, e, (List<MicroPart>) parts);
         }
     }
 

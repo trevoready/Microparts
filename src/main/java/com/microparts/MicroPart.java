@@ -76,10 +76,22 @@ public record MicroPart(int x0, int y0, int z0, int x1, int y1, int z1, BlockSta
     static MicroPart load(CompoundTag t, HolderGetter<Block> blocks) {
         byte[] b = t.getByteArray("box").orElse(null);
         if (b == null || b.length != 6) return null;
+        CompoundTag mat = t.getCompoundOrEmpty("material");
+        if (!mat.contains("id") && mat.contains("Name")) mat = legacyState(mat);
+        BlockState state = NbtUtils.readBlockState(blocks, mat);
+        if (state.isAir()) return null; // unknown block: drop the part rather than draw a missing texture
         try {
-            return new MicroPart(b[0], b[1], b[2], b[3], b[4], b[5], NbtUtils.readBlockState(blocks, t.getCompoundOrEmpty("material")), t.getIntOr("flags", 0));
+            return new MicroPart(b[0], b[1], b[2], b[3], b[4], b[5], state, t.getIntOr("flags", 0));
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    /** Block states saved before Minecraft 26 used "Name"/"Properties"; now they are "id"/"properties". */
+    private static CompoundTag legacyState(CompoundTag old) {
+        CompoundTag t = new CompoundTag();
+        old.getString("Name").ifPresent(n -> t.putString("id", n));
+        old.getCompound("Properties").ifPresent(p -> t.put("properties", p.copy()));
+        return t;
     }
 }

@@ -82,7 +82,12 @@ public class MicroBlock extends BaseEntityBlock {
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         MicroBlockEntity be = entity(level, pos);
-        if (be == null || be.expiresAt() == 0) return;
+        if (be == null) return;
+        if (be.parts().isEmpty()) { // nothing left to show (parts that failed to load): clear it now
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), MicroBlocks.UPDATE_ALL);
+            return;
+        }
+        if (be.expiresAt() == 0) return;
         long left = be.expiresAt() - level.getGameTime();
         if (left > 0) level.scheduleTick(pos, this, (int) Math.min(left, Integer.MAX_VALUE));
         else level.setBlock(pos, Blocks.AIR.defaultBlockState(), MicroBlocks.UPDATE_ALL);
